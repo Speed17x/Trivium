@@ -40,7 +40,7 @@ cp -a "${REPO_ROOT}/linux-kde/plasmoid" "${WORK_DIR}/usr/share/trivium/widgets/l
 
 install -Dm644 "${REPO_ROOT}/linux-appimage/trivium.desktop" "${WORK_DIR}/usr/share/applications/trivium.desktop"
 install -Dm644 "${REPO_ROOT}/linux-appimage/trivium.svg" "${WORK_DIR}/usr/share/icons/hicolor/scalable/apps/trivium.svg"
-install -Dm644 "${REPO_ROOT}/packaging/udev/99-trivium-usb-dsp.rules" "${WORK_DIR}/lib/udev/rules.d/99-trivium-usb-dsp.rules"
+install -Dm644 "${REPO_ROOT}/packaging/udev/70-trivium-usb-dsp.rules" "${WORK_DIR}/lib/udev/rules.d/70-trivium-usb-dsp.rules"
 
 INSTALLED_KB="$(du -sk "${WORK_DIR}/usr" "${WORK_DIR}/lib" | awk '{s+=$1} END {print s}')"
 
@@ -65,9 +65,10 @@ EOF
 cat > "${WORK_DIR}/DEBIAN/postinst" << 'EOF'
 #!/bin/sh
 set -e
+rm -f /etc/udev/rules.d/99-trivium-usb-dsp.rules /etc/udev/rules.d/99-autoq-usb-dsp.rules
 if command -v udevadm >/dev/null 2>&1; then
     udevadm control --reload-rules >/dev/null 2>&1 || true
-    udevadm trigger >/dev/null 2>&1 || true
+    udevadm trigger --subsystem-match=hidraw --subsystem-match=tty >/dev/null 2>&1 || true
 fi
 exit 0
 EOF

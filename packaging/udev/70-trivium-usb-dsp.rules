@@ -1,4 +1,5 @@
 # Trivium — Direct user-space USB HID access for supported DSP cables & DACs
+# Named 70-* so TAG+="uaccess" is evaluated BEFORE systemd's 73-seat-late.rules.
 # KTMicro (Moondrop Chu 2/May/Quark 2, Kiwi Ears Allegro, JCALLY, Tanchjim KTMicro)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="31b2", MODE="0660", TAG+="uaccess"
 # Moondrop 8-band & WalkPlay DSP ecosystem (FreeDSP, Rays, DAWN PRO 2, Tanchjim Bunny/Stargate, CrinEar Protocol Max, NiceHCK, ddHifi, Truthear)

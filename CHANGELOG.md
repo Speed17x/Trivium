@@ -4,6 +4,13 @@ Todos los cambios relevantes de **Trivium** (Linux, Android, Windows, macOS expe
 
 ---
 
+## [3.0.4] — 2026-11-28
+
+### Corregido
+- **Permisos USB HID en Linux (`70-trivium-usb-dsp.rules`)**: renombrada la regla de `99-trivium-usb-dsp.rules` a **`70-trivium-usb-dsp.rules`** para que `TAG+="uaccess"` se evalúe antes de `73-seat-late.rules` y otorgue acceso real sin `sudo` a `/dev/hidraw*` y `/dev/ttyACM*`; la GUI elimina automáticamente reglas heredadas `99-*` al pulsar el botón.
+
+---
+
 ## [3.0.3] — 2026-11-28
 
 ### Corregido / Mejorado

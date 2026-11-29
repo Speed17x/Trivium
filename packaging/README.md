@@ -1,6 +1,6 @@
 # Empaquetado nativo para gestores de paquetes y distribución
 
-Trivium incluye empaquetado oficial nativo en Rust para Linux, Windows, macOS ARM64 y Android. Al instalarse con `.deb` (`apt`), **las reglas USB HID (`/lib/udev/rules.d/99-trivium-usb-dsp.rules`, `MODE="0660", TAG+="uaccess"`) se instalan automáticamente** sin permisos abiertos innecesarios.
+Trivium incluye empaquetado oficial nativo en Rust para Linux, Windows, macOS ARM64 y Android. Al instalarse con `.deb` (`apt`), **las reglas USB HID (`/lib/udev/rules.d/70-trivium-usb-dsp.rules`, `MODE="0660", TAG+="uaccess"`) se instalan automáticamente** sin permisos abiertos innecesarios.
 
 ---
 
@@ -16,7 +16,7 @@ sudo apt install ./packaging/deb/dist/trivium_3.0.0_amd64.deb
 
 * Instala `/usr/bin/trivium-cli` (motor Rust independiente), `/usr/bin/trivium` (GUI nativa Rust) y `/usr/bin/trivium-daemon` (daemon auto-perfil con unidad `systemd --user`).
 * Incluye los widgets de Hyprland y KDE Plasma 6 dentro de `/usr/share/trivium/widgets/` para instalarlos en 1 clic desde la pestaña *Avanzado*.
-* Instala y recarga automáticamente `/lib/udev/rules.d/99-trivium-usb-dsp.rules` (`MODE="0660", TAG+="uaccess"`).
+* Instala y recarga automáticamente `/lib/udev/rules.d/70-trivium-usb-dsp.rules` (`MODE="0660", TAG+="uaccess"`).
 
 ---
 

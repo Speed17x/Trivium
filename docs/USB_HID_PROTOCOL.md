@@ -51,7 +51,7 @@ Utilizado en **Moondrop FreeDSP Pro / Mini**, **Rays**, **AG Rays**, **Marigold*
 
 ## 3. Reglas `udev` recomendadas en Linux
 
-Trivium instala automáticamente [`packaging/udev/99-trivium-usb-dsp.rules`](../packaging/udev/99-trivium-usb-dsp.rules) con permisos seguros de sesión local (`MODE="0660", TAG+="uaccess"`) en `/etc/udev/rules.d/99-trivium-usb-dsp.rules` (evita `0666` abierto a cualquier usuario):
+Trivium instala automáticamente [`packaging/udev/70-trivium-usb-dsp.rules`](../packaging/udev/70-trivium-usb-dsp.rules) con permisos seguros de sesión local (`MODE="0660", TAG+="uaccess"`) en `/etc/udev/rules.d/70-trivium-usb-dsp.rules` (evita `0666` abierto a cualquier usuario):
 
 ```udev
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="31b2", MODE="0660", TAG+="uaccess"

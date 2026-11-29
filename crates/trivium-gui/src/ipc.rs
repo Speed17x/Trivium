@@ -211,14 +211,18 @@ pub fn install_kde_plasmoid() -> Result<String, String> {
     }
 }
 
-const UDEV_RULES: &str = include_str!("../../../packaging/udev/99-trivium-usb-dsp.rules");
+const UDEV_RULES: &str = include_str!("../../../packaging/udev/70-trivium-usb-dsp.rules");
 
 pub fn are_udev_rules_installed() -> bool {
     if !cfg!(target_os = "linux") {
         return true;
     }
-    let etc_path = Path::new("/etc/udev/rules.d/99-trivium-usb-dsp.rules");
-    let lib_path = Path::new("/usr/lib/udev/rules.d/99-trivium-usb-dsp.rules");
+    let stale_etc = Path::new("/etc/udev/rules.d/99-trivium-usb-dsp.rules");
+    if stale_etc.exists() {
+        return false;
+    }
+    let etc_path = Path::new("/etc/udev/rules.d/70-trivium-usb-dsp.rules");
+    let lib_path = Path::new("/usr/lib/udev/rules.d/70-trivium-usb-dsp.rules");
     [etc_path, lib_path].iter().any(|p| {
         p.exists()
             && fs::read_to_string(p)
@@ -236,21 +240,21 @@ pub fn install_udev_rules(force: bool) -> Result<String, String> {
         return Err("Las reglas udev solo aplican en Linux.".to_string());
     }
     if !force && are_udev_rules_installed() {
-        return Ok("Las reglas udev USB DSP (MODE=0660) ya están instaladas.".to_string());
+        return Ok("Las reglas udev USB DSP (70-trivium, MODE=0660+uaccess) ya están instaladas.".to_string());
     }
-    let tmp = env::temp_dir().join(format!("trivium-99-usb-dsp-{}.rules", std::process::id()));
+    let tmp = env::temp_dir().join(format!("trivium-70-usb-dsp-{}.rules", std::process::id()));
     fs::write(&tmp, UDEV_RULES).map_err(|e| e.to_string())?;
     let cmd = format!(
-        "install -Dm644 '{}' /etc/udev/rules.d/99-trivium-usb-dsp.rules && rm -f /etc/udev/rules.d/99-autoq-usb-dsp.rules && udevadm control --reload-rules && udevadm trigger --subsystem-match=hidraw --subsystem-match=tty",
+        "install -Dm644 '{}' /etc/udev/rules.d/70-trivium-usb-dsp.rules && rm -f /etc/udev/rules.d/99-trivium-usb-dsp.rules /etc/udev/rules.d/99-autoq-usb-dsp.rules && udevadm control --reload-rules && udevadm trigger --subsystem-match=hidraw --subsystem-match=tty",
         tmp.display()
     );
     let out = Command::new("pkexec")
         .args(["/bin/sh", "-c", &cmd])
         .output()
-        .map_err(|e| format!("pkexec no disponible ({e}). Ejecuta: sudo cp packaging/udev/99-trivium-usb-dsp.rules /etc/udev/rules.d/"))?;
+        .map_err(|e| format!("pkexec no disponible ({e}). Ejecuta: sudo cp packaging/udev/70-trivium-usb-dsp.rules /etc/udev/rules.d/"))?;
     let _ = fs::remove_file(&tmp);
     if out.status.success() {
-        Ok("Permisos USB DSP activados y recargados (udev 0660+uaccess).".to_string())
+        Ok("Permisos USB DSP activados y recargados (70-trivium, udev 0660+uaccess).".to_string())
     } else {
         let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
         if stderr.is_empty() {

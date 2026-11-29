@@ -58,7 +58,7 @@ Descarga los artefactos desde [GitHub Releases](https://github.com/Speed17x/Triv
 - **macOS (`arm64`):** descomprime `Trivium-macOS-arm64.zip` y ejecuta `xattr -dr com.apple.quarantine ./trivium ./trivium-cli ./trivium-daemon`.
 - **CLI rápido:** `trivium-cli eq "Moondrop Chu 2" --target "Harman In-Ear 2019" --apply --commit` · `trivium-cli hid-scan --dump-descriptors` · `trivium-cli ble-protocols`.
 
-**Permisos USB sin `sudo` en Linux:** `.deb` y el instalador 1-clic copian [`99-trivium-usb-dsp.rules`](./packaging/udev/99-trivium-usb-dsp.rules) (`MODE="0660", TAG+="uaccess"`). Recarga manual: `sudo udevadm control --reload-rules && sudo udevadm trigger`.
+**Permisos USB sin `sudo` en Linux:** `.deb` y el instalador 1-clic copian [`70-trivium-usb-dsp.rules`](./packaging/udev/70-trivium-usb-dsp.rules) (`MODE="0660", TAG+="uaccess"`). Recarga manual: `sudo udevadm control --reload-rules && sudo udevadm trigger`.
 
 ---
 
