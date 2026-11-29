@@ -4,6 +4,15 @@ Todos los cambios relevantes de **Trivium** (Linux, Android, Windows, macOS expe
 
 ---
 
+## [3.0.3] — 2026-11-28
+
+### Corregido / Mejorado
+- **Linux `udev` asíncrono (`trivium-gui`)**: el botón de permisos USB DSP ahora muestra estado activo (`✓ REGLAS UDEV ACTIVAS`), ejecuta `pkexec` y `udevadm trigger` en segundo plano sin congelar la UI y reporta errores reales de Polkit.
+- **Android (`EqScreen.kt`)**: movida la tarjeta **Preamp, Salida y Headroom** (`-30..+12 dB`) debajo de las bandas y controles finos del ecualizador, además de localizar sus textos (`EN`/`ES`).
+- **Guía de compatibilidad accesible ([`docs/HARDWARE_MATRIX.md`](./docs/HARDWARE_MATRIX.md))**: reescrita con listas desplegables por marca sin requerir conocimientos de chips DSP/MCUs al principio.
+
+---
+
 ## [3.0.2] — 2026-11-26
 
 ### Añadido / Cambiado
