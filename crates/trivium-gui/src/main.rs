@@ -266,6 +266,11 @@ enum BgMsg {
         bands: Option<Vec<FilterBand>>,
         message: String,
     },
+    UdevResult {
+        ok: bool,
+        installed: bool,
+        message: String,
+    },
     StatusNotice {
         ok: bool,
         message: String,
@@ -327,6 +332,7 @@ struct TriviumApp {
 
     daemon_cfg: DaemonConfig,
     daemon_active: bool,
+    udev_installed: bool,
     active_theme: UiThemeId,
     active_accent: UiAccentId,
     active_language: UiLanguage,
@@ -399,6 +405,7 @@ impl TriviumApp {
             slot_b: None,
             daemon_cfg: load_daemon_config(),
             daemon_active: ipc::is_daemon_service_active(),
+            udev_installed: ipc::are_udev_rules_installed(),
             active_theme,
             active_accent,
             active_language,
@@ -1043,6 +1050,19 @@ impl TriviumApp {
                         self.bands = fit_band_count(&b, n);
                     }
                     self.set_status(message, !ok);
+                }
+                BgMsg::UdevResult {
+                    ok,
+                    installed,
+                    message,
+                } => {
+                    self.busy = false;
+                    self.udev_installed = installed;
+                    self.set_status(message, !ok);
+                    if ok {
+                        let id = self.active_device().map(RuntimeDevice::id).unwrap_or_default();
+                        self.spawn_refresh(ctx.clone(), id, false);
+                    }
                 }
                 BgMsg::StatusNotice { ok, message } => {
                     self.busy = false;
@@ -2209,25 +2229,46 @@ impl TriviumApp {
                         }
                     }
                 });
-                if outline_pill(
-                    ui,
+                let udev_lbl = if self.udev_installed {
+                    self.tr(
+                        "✓ REGLAS UDEV ACTIVAS (RECARGAR)",
+                        "✓ UDEV RULES ACTIVE (RELOAD)",
+                    )
+                } else {
                     self.tr(
                         "ACTIVAR ACCESO USB DSP SIN SUDO (REGLAS UDEV)",
                         "ENABLE ROOTLESS USB DSP (UDEV RULES)",
-                    ),
-                    false,
+                    )
+                };
+                if outline_pill(
+                    ui,
+                    udev_lbl,
+                    self.udev_installed,
                     Vec2::new(ui.available_width(), 28.0),
                 )
                 .clicked()
+                && !self.busy
                 {
-                    match ipc::install_udev_rules() {
-                        Ok(m) => {
-                            self.set_status(m.to_uppercase(), false);
-                            let id = self.active_device().map(RuntimeDevice::id).unwrap_or_default();
-                            self.spawn_refresh(ctx.clone(), id, false);
-                        }
-                        Err(e) => self.set_status(e, true),
-                    }
+                    self.busy = true;
+                    let wait_msg = self.tr(
+                        "ESPERANDO AUTORIZACIÓN POLKIT PARA UDEV...",
+                        "WAITING FOR POLKIT AUTHORIZATION...",
+                    );
+                    self.set_status(wait_msg.to_string(), false);
+                    let tx = self.bg_tx.clone();
+                    let c = ctx.clone();
+                    thread::spawn(move || {
+                        let res = ipc::install_udev_rules(true);
+                        let installed = ipc::are_udev_rules_installed();
+                        let _ = tx.send(BgMsg::UdevResult {
+                            ok: res.is_ok(),
+                            installed,
+                            message: res
+                                .map(|m| m.to_uppercase())
+                                .unwrap_or_else(|e| e),
+                        });
+                        c.request_repaint();
+                    });
                 }
             });
         }

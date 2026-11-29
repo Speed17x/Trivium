@@ -5,21 +5,25 @@
 > [!NOTE]
 > **AI Development Transparency:** This project is designed and developed using artificial intelligence inside **Google Antigravity**, built specifically by **Gemini** across multiple model iterations (**Flash**, **Hydrogen**, **Argon**, **Neon**, and **Carbon**) spanning architecture, DSP protocol porting, UI, and verification, under the direction, design decisions, and real-hardware testing of [@Speed17x](https://github.com/Speed17x).
 
-**Trivium** (`v3.0.0`, formerly *AutoQ*) is a cross-platform parametric equalization (**PEQ**), hardware DSP control, and **AutoEQ** suite written in **Rust** for desktop and **Kotlin + Jetpack Compose** for Android (`com.speed17x.trivium`). It brings three paths together: **9 USB-C DSP Families + BLE GATT** · **System-Wide EQ with Output Gain/Attenuation (`-30.0` to `+12.0 dB`)** · **AutoEQ Catalog (+14,500 curves across 8 sources)**.
+**Trivium** (formerly *AutoQ*) is a cross-platform parametric equalizer (**PEQ**), hardware DSP controller, and **AutoEQ** suite written in **Rust** for desktop and **Kotlin + Jetpack Compose** for Android (`com.speed17x.trivium`).
+
+- **Works with any headphone** (Bluetooth, 3.5mm, or standard USB DAC) via system-wide EQ with **Output Gain/Attenuation (`-30.0` to `+12.0 dB`)** for sensitive IEMs.
+- **Direct hardware DSP control** (no vendor app needed) for **Moondrop, FiiO / JadeAudio, Tanchjim, Qudelix, Topping, Fosi Audio, JDS Labs, Audeze, CrinEar, Kiwi Ears, JCALLY, Truthear, NiceHCK, LETSHUOER, and ddHifi** — browse models by brand in [`docs/HARDWARE_MATRIX.md`](./docs/HARDWARE_MATRIX.md).
+- **+14,500 AutoEQ & Squiglink curves** built in across 8 open databases, plus exporters for Equalizer APO, EasyEffects, CamillaDSP, and Wavelet.
 
 ---
 
-## Supported Platforms (`v3.0.0`)
+## Supported Platforms (`v3.0.2`)
 
 | Platform | Status | Deliverables & Key Capabilities |
 | :--- | :--- | :--- |
-| **Linux (`x86_64` & `aarch64`)** | **Stable** (primary) | Desktop GUI (`trivium`), `trivium-cli`, `trivium-daemon`, PipeWire (`-30..+12 dB`), 9 USB DSP families, Hyprland, KDE Plasma 6 Plasmoid (`org.speed17x.trivium`), `AppImage`, and `.deb`. |
-| **Android 9+ (`API 28–36`)** | **Stable** (`com.speed17x.trivium`) | 9 USB Host DSP families, native **BLE GATT** (FiiO EH11/EH13, Airoha/Maxwell), `GlobalEqService` (`-30..+12 dB` post-limiter), themed home widget, and signed APK. |
+| **Linux (`x86_64` & `aarch64`)** | **Stable** (primary) | Desktop GUI (`trivium`), `trivium-cli`, `trivium-daemon`, PipeWire (`-30..+12 dB`), USB DSP & BT SPP, Hyprland, KDE Plasma 6 Plasmoid (`org.speed17x.trivium`), `AppImage`, and `.deb`. |
+| **Android 9+ (`API 28–36`)** | **Stable** (`com.speed17x.trivium`) | Direct USB Host DSP, native **BLE GATT** (FiiO EH11/EH13, Audeze Maxwell), `GlobalEqService` (`-30..+12 dB` post-limiter), themed home widget, and signed APK. |
 | **Windows 10/11 (`x64`)** | **Functional Beta** | Single-file **`Trivium-Setup-x64.exe`** installer & portable `.zip` (`Trivium.exe` with zero console flashes, `hidapi`, Equalizer APO with preamp and `-30..+12 dB` output gain). |
 | **macOS Apple Silicon (`aarch64`)** | **Experimental** | `Trivium-macOS-arm64.zip` via `hidapi` (`macos-shared-device`), `hid-scan --dump-descriptors`, AutoEQ, and exporters (unsigned, no Apple Developer ID). |
 
 > [!TIP]
-> **Using another USB-C DSP DAC or cable?** Run `trivium-cli hid-scan --dump-descriptors --json` and open an *Issue* at [Speed17x/Trivium](https://github.com/Speed17x/Trivium/issues); see per-model status in [`docs/HARDWARE_MATRIX.md`](./docs/HARDWARE_MATRIX.md).
+> **Quick model check:** Look up your brand/model directly (no chipset knowledge needed) in the collapsible [**Hardware & Compatibility Guide**](./docs/HARDWARE_MATRIX.md). If yours isn't listed yet, run `trivium-cli hid-scan --dump-descriptors --json` and open an *Issue*!
 
 ---
 

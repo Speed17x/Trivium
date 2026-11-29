@@ -235,7 +235,146 @@ fun EqScreen(
             onDragEnd = onDragEnd,
         )
 
-        // 2b. Manual Preamp, Output Gain/Attenuation & Anti-Clipping Headroom Card
+        // 3. Band Selector Strip
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            state.bands.forEachIndexed { idx, band ->
+                val isSel = idx == state.selectedBandIdx
+                val gainStr = String.format(Locale.US, "%+.1f", band.gain)
+                Column(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(bandChipRadius))
+                        .background(if (isSel) t.surfaceHigh else t.insetBg)
+                        .border(
+                            width = 1.dp,
+                            color = if (isSel) t.accent else t.border,
+                            shape = RoundedCornerShape(bandChipRadius),
+                        )
+                        .clickable { onSelectBand(idx) }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = "B${idx + 1} · ${band.type.shortCode}",
+                        color = if (isSel) t.accent else t.textSubtle,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    Text(
+                        text = BiquadMath.formatFreq(band.frequency),
+                        color = t.textPrimary,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "${gainStr}dB",
+                        color = if (band.gain != 0.0) t.textPrimary else t.textMuted,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+        }
+
+        // 4. Selected Band Fine Controls
+        NothingCard {
+            NothingSectionLabel(
+                text = "${UiLang.tr("Banda", "Band")} ${state.selectedBandIdx + 1}",
+                trailing = "Q ${String.format(Locale.US, "%.2f", selectedBand.q)} · ${BiquadMath.formatFreq(selectedBand.frequency)}",
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            // Filter type segmented row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterType.entries.forEach { ft ->
+                    val allowed = allowShelves || ft == FilterType.PEAKING
+                    NothingPillChip(
+                        label = "${ft.shortCode} · ${ft.displayName}",
+                        selected = selectedBand.type == ft,
+                        onClick = {
+                            if (allowed) {
+                                onUpdateBand(state.selectedBandIdx) { it.copy(type = ft) }
+                            }
+                        },
+                        accentRed = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // Frequency logarithmic slider + fine buttons
+            val logMin = log10(20.0)
+            val logMax = log10(20000.0)
+            val freqNorm = ((log10(selectedBand.frequency.coerceIn(20.0, 20000.0)) - logMin) / (logMax - logMin)).toFloat()
+
+            SliderHeaderRow(
+                label = UiLang.tr("FRECUENCIA", "FREQUENCY"),
+                valueText = "${selectedBand.frequency.toInt()} Hz",
+                onMinus = {
+                    val step = if (selectedBand.frequency < 200) 5.0 else if (selectedBand.frequency < 2000) 25.0 else 100.0
+                    onUpdateBand(state.selectedBandIdx) { it.copy(frequency = it.frequency - step) }
+                },
+                onPlus = {
+                    val step = if (selectedBand.frequency < 200) 5.0 else if (selectedBand.frequency < 2000) 25.0 else 100.0
+                    onUpdateBand(state.selectedBandIdx) { it.copy(frequency = it.frequency + step) }
+                },
+            )
+            Slider(
+                value = freqNorm.coerceIn(0f, 1f),
+                onValueChange = { t ->
+                    val hz = round(10.0.pow(logMin + t.toDouble() * (logMax - logMin)))
+                    onUpdateBand(state.selectedBandIdx) { it.copy(frequency = hz) }
+                },
+                colors = nothingSliderColors(),
+            )
+
+            // Gain slider + fine buttons
+            SliderHeaderRow(
+                label = UiLang.tr("GANANCIA", "GAIN"),
+                valueText = String.format(Locale.US, "%+.1f dB", selectedBand.gain),
+                onMinus = { onUpdateBand(state.selectedBandIdx) { it.copy(gain = it.gain - 0.5) } },
+                onPlus = { onUpdateBand(state.selectedBandIdx) { it.copy(gain = it.gain + 0.5) } },
+            )
+            Slider(
+                value = selectedBand.gain.toFloat().coerceIn(-maxGain.toFloat(), maxGain.toFloat()),
+                valueRange = -maxGain.toFloat()..maxGain.toFloat(),
+                onValueChange = { g ->
+                    val rounded = round(g * 10.0) / 10.0
+                    onUpdateBand(state.selectedBandIdx) { it.copy(gain = rounded) }
+                },
+                colors = nothingSliderColors(),
+            )
+
+            // Q logarithmic slider + fine buttons
+            val qLogMin = log10(0.1)
+            val qLogMax = log10(10.0)
+            val qNorm = ((log10(selectedBand.q.coerceIn(0.1, 10.0)) - qLogMin) / (qLogMax - qLogMin)).toFloat()
+
+            SliderHeaderRow(
+                label = UiLang.tr("FACTOR Q", "Q FACTOR"),
+                valueText = String.format(Locale.US, "%.2f", selectedBand.q),
+                onMinus = { onUpdateBand(state.selectedBandIdx) { it.copy(q = it.q - 0.1) } },
+                onPlus = { onUpdateBand(state.selectedBandIdx) { it.copy(q = it.q + 0.1) } },
+            )
+            Slider(
+                value = qNorm.coerceIn(0f, 1f),
+                onValueChange = { t ->
+                    val qVal = round(10.0.pow(qLogMin + t.toDouble() * (qLogMax - qLogMin)) * 100.0) / 100.0
+                    onUpdateBand(state.selectedBandIdx) { it.copy(q = qVal) }
+                },
+                colors = nothingSliderColors(),
+            )
+        }
+
+        // 5. Manual Preamp, Output Gain/Attenuation & Anti-Clipping Headroom Card
         val effPreamp = if (state.autoPreamp) {
             BiquadMath.computeSafePreampDb(state.bands)
         } else {
@@ -254,15 +393,23 @@ fun EqScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     NothingSectionLabel(
-                        text = "Preamp, Salida y Headroom",
-                        trailing = String.format(Locale.US, "PICO +%.1f dB", peakBoost),
+                        text = UiLang.tr("Preamp, Salida y Headroom", "Preamp, Output & Headroom"),
+                        trailing = String.format(Locale.US, "${UiLang.tr("PICO", "PEAK")} +%.1f dB", peakBoost),
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = if (headroomOk) {
-                            String.format(Locale.US, "MARGEN +%.1f dB · SIN CLIPPING", marginDb)
+                            String.format(
+                                Locale.US,
+                                UiLang.tr("MARGEN +%.1f dB · SIN CLIPPING", "MARGIN +%.1f dB · NO CLIPPING"),
+                                marginDb,
+                            )
                         } else {
-                            String.format(Locale.US, "⚠ CLIPPING POTENCIAL DE %.1f dB", -marginDb)
+                            String.format(
+                                Locale.US,
+                                UiLang.tr("⚠ CLIPPING POTENCIAL DE %.1f dB", "⚠ POTENTIAL CLIPPING %.1f dB"),
+                                -marginDb,
+                            )
                         },
                         color = headroomColor,
                         fontFamily = ConsolasFontFamily,
@@ -318,9 +465,9 @@ fun EqScreen(
 
             val outDb = state.outputGainDb.coerceIn(-30.0, 12.0)
             val outBadge = when {
-                outDb < -0.05 -> "ATENUADO"
+                outDb < -0.05 -> UiLang.tr("ATENUADO", "ATTENUATED")
                 outDb > 0.05 -> "BOOST"
-                else -> "NEUTRO"
+                else -> UiLang.tr("NEUTRO", "NEUTRAL")
             }
             val outBadgeColor = when {
                 outDb < -0.05 -> t.emerald
@@ -334,14 +481,17 @@ fun EqScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "SALIDA / VOLUMEN POST-LIMITER",
+                        text = UiLang.tr("SALIDA / VOLUMEN POST-LIMITER", "OUTPUT / POST-LIMITER VOLUME"),
                         color = t.textSubtle,
                         fontFamily = ConsolasFontFamily,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        text = "$outBadge · -30 dB a +12 dB (IEMs sensibles o ganancia extra)",
+                        text = UiLang.tr(
+                            "$outBadge · -30 dB a +12 dB (IEMs sensibles o ganancia extra)",
+                            "$outBadge · -30 dB to +12 dB (sensitive IEMs or extra gain)",
+                        ),
                         color = outBadgeColor,
                         fontFamily = ConsolasFontFamily,
                         fontSize = 10.sp,
@@ -356,7 +506,7 @@ fun EqScreen(
             }
             Spacer(Modifier.height(6.dp))
             SliderHeaderRow(
-                label = "GANANCIA DE SALIDA",
+                label = UiLang.tr("GANANCIA DE SALIDA", "OUTPUT GAIN"),
                 valueText = String.format(Locale.US, "%+.1f dB", outDb),
                 onMinus = { onSetOutputGainDb(outDb - 1.0) },
                 onPlus = { onSetOutputGainDb(outDb + 1.0) },
@@ -365,145 +515,6 @@ fun EqScreen(
                 value = outDb.toFloat().coerceIn(-30f, 12f),
                 valueRange = -30f..12f,
                 onValueChange = { v -> onSetOutputGainDb((round(v * 10.0) / 10.0)) },
-                colors = nothingSliderColors(),
-            )
-        }
-
-        // 3. Band Selector Strip
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            state.bands.forEachIndexed { idx, band ->
-                val isSel = idx == state.selectedBandIdx
-                val gainStr = String.format(Locale.US, "%+.1f", band.gain)
-                Column(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(bandChipRadius))
-                        .background(if (isSel) t.surfaceHigh else t.insetBg)
-                        .border(
-                            width = 1.dp,
-                            color = if (isSel) t.accent else t.border,
-                            shape = RoundedCornerShape(bandChipRadius),
-                        )
-                        .clickable { onSelectBand(idx) }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = "B${idx + 1} · ${band.type.shortCode}",
-                        color = if (isSel) t.accent else t.textSubtle,
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                    Text(
-                        text = BiquadMath.formatFreq(band.frequency),
-                        color = t.textPrimary,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = "${gainStr}dB",
-                        color = if (band.gain != 0.0) t.textPrimary else t.textMuted,
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
-            }
-        }
-
-        // 4. Selected Band Fine Controls
-        NothingCard {
-            NothingSectionLabel(
-                text = "Banda ${state.selectedBandIdx + 1}",
-                trailing = "Q ${String.format(Locale.US, "%.2f", selectedBand.q)} · ${BiquadMath.formatFreq(selectedBand.frequency)}",
-            )
-
-            Spacer(Modifier.height(10.dp))
-
-            // Filter type segmented row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilterType.entries.forEach { ft ->
-                    val allowed = allowShelves || ft == FilterType.PEAKING
-                    NothingPillChip(
-                        label = "${ft.shortCode} · ${ft.displayName}",
-                        selected = selectedBand.type == ft,
-                        onClick = {
-                            if (allowed) {
-                                onUpdateBand(state.selectedBandIdx) { it.copy(type = ft) }
-                            }
-                        },
-                        accentRed = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(14.dp))
-
-            // Frequency logarithmic slider + fine buttons
-            val logMin = log10(20.0)
-            val logMax = log10(20000.0)
-            val freqNorm = ((log10(selectedBand.frequency.coerceIn(20.0, 20000.0)) - logMin) / (logMax - logMin)).toFloat()
-
-            SliderHeaderRow(
-                label = "FRECUENCIA",
-                valueText = "${selectedBand.frequency.toInt()} Hz",
-                onMinus = {
-                    val step = if (selectedBand.frequency < 200) 5.0 else if (selectedBand.frequency < 2000) 25.0 else 100.0
-                    onUpdateBand(state.selectedBandIdx) { it.copy(frequency = it.frequency - step) }
-                },
-                onPlus = {
-                    val step = if (selectedBand.frequency < 200) 5.0 else if (selectedBand.frequency < 2000) 25.0 else 100.0
-                    onUpdateBand(state.selectedBandIdx) { it.copy(frequency = it.frequency + step) }
-                },
-            )
-            Slider(
-                value = freqNorm.coerceIn(0f, 1f),
-                onValueChange = { t ->
-                    val hz = round(10.0.pow(logMin + t.toDouble() * (logMax - logMin)))
-                    onUpdateBand(state.selectedBandIdx) { it.copy(frequency = hz) }
-                },
-                colors = nothingSliderColors(),
-            )
-
-            // Gain slider + fine buttons
-            SliderHeaderRow(
-                label = "GANANCIA",
-                valueText = String.format(Locale.US, "%+.1f dB", selectedBand.gain),
-                onMinus = { onUpdateBand(state.selectedBandIdx) { it.copy(gain = it.gain - 0.5) } },
-                onPlus = { onUpdateBand(state.selectedBandIdx) { it.copy(gain = it.gain + 0.5) } },
-            )
-            Slider(
-                value = selectedBand.gain.toFloat().coerceIn(-maxGain.toFloat(), maxGain.toFloat()),
-                valueRange = -maxGain.toFloat()..maxGain.toFloat(),
-                onValueChange = { g ->
-                    val rounded = round(g * 10.0) / 10.0
-                    onUpdateBand(state.selectedBandIdx) { it.copy(gain = rounded) }
-                },
-                colors = nothingSliderColors(),
-            )
-
-            // Q logarithmic slider + fine buttons
-            val qLogMin = log10(0.1)
-            val qLogMax = log10(10.0)
-            val qNorm = ((log10(selectedBand.q.coerceIn(0.1, 10.0)) - qLogMin) / (qLogMax - qLogMin)).toFloat()
-
-            SliderHeaderRow(
-                label = "FACTOR Q",
-                valueText = String.format(Locale.US, "%.2f", selectedBand.q),
-                onMinus = { onUpdateBand(state.selectedBandIdx) { it.copy(q = it.q - 0.1) } },
-                onPlus = { onUpdateBand(state.selectedBandIdx) { it.copy(q = it.q + 0.1) } },
-            )
-            Slider(
-                value = qNorm.coerceIn(0f, 1f),
-                onValueChange = { t ->
-                    val qVal = round(10.0.pow(qLogMin + t.toDouble() * (qLogMax - qLogMin)) * 100.0) / 100.0
-                    onUpdateBand(state.selectedBandIdx) { it.copy(q = qVal) }
-                },
                 colors = nothingSliderColors(),
             )
         }
